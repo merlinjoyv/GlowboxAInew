@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlowUpAI - Chat with Your Style Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Poppins', sans-serif; }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+        }
+        
+        .glass-card {
+            backdrop-filter: blur(15px);
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .chat-bubble-user {
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+            margin-left: auto;
+            max-width: 80%;
+        }
+        
+        .chat-bubble-ai {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            margin-right: auto;
+            max-width: 80%;
+        }
+        
+        .typing-indicator {
+            display: none;
+        }
+        
+        .typing-indicator.active {
+            display: flex;
+        }
+        
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.7);
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        
+        .send-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .send-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .input-field {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .input-field:focus {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+        
+        .disclaimer-note {
+            background: rgba(236, 72, 153, 0.1);
+            border: 1px solid rgba(236, 72, 153, 0.3);
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <div class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="p-6 text-center">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-white bg-opacity-20 rounded-full mb-4">
+                <span class="text-3xl">🤖</span>
+            </div>
+            <h1 class="text-3xl font-bold text-white mb-2">AI Style Assistant</h1>
+            <p class="text-white text-opacity-80">Your personal fashion guru for every occasion!</p>
+        </header>
+
+        <!-- Chat Container -->
+        <main class="flex-1 px-4 pb-4">
+            <div class="max-w-4xl mx-auto h-full flex flex-col">
+                <!-- Chat Messages -->
+                <div class="glass-card rounded-3xl p-6 mb-4 flex-1 overflow-y-auto" id="chatContainer">
+                    <div class="space-y-4" id="chatMessages">
+                        <!-- Welcome Message -->
+                        <div class="chat-bubble-ai rounded-2xl p-4 text-white">
+                            <div class="flex items-start space-x-3">
+                                <div class="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center text-sm">🤖</div>
+                                <div>
+                                    <p class="font-medium mb-1">AI Style Assistant</p>
+                                    <p>Hey gorgeous! 💅 I'm your comprehensive style guru ready to help with:</p>
+                                    <ul class="mt-2 space-y-1 text-sm text-white text-opacity-90">
+                                        <li>👗 Outfit suggestions for ANY occasion</li>
+                                        <li>💇‍♀️ Hairstyles for every hair type & event</li>
+                                        <li>💄 Makeup looks from natural to glam</li>
+                                        <li>🎀 Perfect accessory pairings</li>
+                                        <li>🧴 Skincare & haircare routines</li>
+                                        <li>🎨 Color matching for your skin tone</li>
+                                        <li>📸 Photoshoot & selfie styling</li>
+                                        <li>✨ Glow-up tips & confidence boosters</li>
+                                    </ul>
+                                    <p class="mt-2">What styling challenge can I help you conquer today? ✨</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Typing Indicator -->
+                    <div class="typing-indicator mt-4" id="typingIndicator">
+                        <div class="chat-bubble-ai rounded-2xl p-4 text-white">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center text-sm">🤖</div>
+                                <div class="flex space-x-1">
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Message Input -->
+                <div class="glass-card rounded-2xl p-4">
+                    <!-- Disclaimer Note -->
+                    <div class="disclaimer-note rounded-xl p-3 mb-4 text-black text-sm">
+                        <div class="flex items-start space-x-2">
+                            <span class="text-pink-500 mt-0.5">⚠️</span>
+                            <p><strong>Note:</strong> The suggestions are based on general fashion principles. Personal style preferences may vary. Try the recommended questions for best results!</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <input 
+                            type="text" 
+                            id="messageInput" 
+                            placeholder="Ask about outfits, makeup, hair, skincare... ✨" 
+                            class="input-field flex-1 px-4 py-3 rounded-xl text-white placeholder-white placeholder-opacity-70 outline-none"
+                            onkeypress="handleKeyPress(event)"
+                        >
+                        <button 
+                            id="sendBtn"
+                            onclick="sendMessage()" 
+                            class="send-btn px-6 py-3 rounded-xl text-white font-medium"
+                        >
+                            Send 💫
+                        </button>
+                    </div>
+                    
+                    <!-- Quick Questions -->
+                    <div class="mt-4">
+                        <p class="text-white text-opacity-70 text-sm mb-2">Popular questions to try:</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="askQuickQuestion('What should I wear for a wedding?')" class="bg-white bg-opacity-10 hover:bg-opacity-20 text-white text-xs px-3 py-1 rounded-full transition-all">
+                                Wedding outfit
+                            </button>
+                            <button onclick="askQuickQuestion('Easy hairstyle for short hair?')" class="bg-white bg-opacity-10 hover:bg-opacity-20 text-white text-xs px-3 py-1 rounded-full transition-all">
+                                Short hair styles
+                            </button>
+                            <button onclick="askQuickQuestion('Nude makeup for fair skin?')" class="bg-white bg-opacity-10 hover:bg-opacity-20 text-white text-xs px-3 py-1 rounded-full transition-all">
+                                Nude makeup
+                            </button>
+                            <button onclick="askQuickQuestion('Daily glow-up checklist?')" class="bg-white bg-opacity-10 hover:bg-opacity-20 text-white text-xs px-3 py-1 rounded-full transition-all">
+                                Glow-up tips
+                            </button>
+                            <button onclick="askQuickQuestion('Colors for dusky skin?')" class="bg-white bg-opacity-10 hover:bg-opacity-20 text-white text-xs px-3 py-1 rounded-full transition-all">
+                                Skin tone colors
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        function askQuickQuestion(question) {
+            document.getElementById('messageInput').value = question;
+            sendMessage();
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message to chat
+            addMessage(message, 'user');
+            
+            // Clear input
+            input.value = '';
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Simulate AI response with realistic timing (1.5-2.5 seconds)
+            setTimeout(() => {
+                hideTypingIndicator();
+                const aiResponse = generateAIResponse(message);
+                addMessage(aiResponse, 'ai');
+            }, 1500 + Math.random() * 1000);
+        }
+        
+        function addMessage(message, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            
+            if (sender === 'user') {
+                messageDiv.className = 'chat-bubble-user rounded-2xl p-4 text-white';
+                messageDiv.innerHTML = `
+                    <div class="flex items-start space-x-3 justify-end">
+                        <div class="text-right">
+                            <p class="font-medium mb-1">You</p>
+                            <p>${message}</p>
+                        </div>
+                        <div class="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center text-sm">👤</div>
+                    </div>
+                `;
+            } else {
+                messageDiv.className = 'chat-bubble-ai rounded-2xl p-4 text-white';
+                messageDiv.innerHTML = `
+                    <div class="flex items-start space-x-3">
+                        <div class="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center text-sm">🤖</div>
+                        <div>
+                            <p class="font-medium mb-1">AI Style Assistant</p>
+                            <p>${message}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').classList.add('active');
+            scrollToBottom();
+        }
+        
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').classList.remove('active');
+        }
+        
+        function scrollToBottom() {
+            const chatContainer = document.getElementById('chatContainer');
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        function generateAIResponse(userMessage) {
+            const lowerMessage = userMessage.toLowerCase();
+            
+            // Comprehensive response database
+            const responses = {
+                // 1. OUTFIT SUGGESTIONS
+                wedding: [
+                    "For a wedding guest look, try a midi dress in jewel tones like emerald or sapphire! 💎 Pair with nude heels, delicate jewelry, and a small clutch. Avoid white, ivory, or anything too flashy - you want to look elegant without upstaging the bride! ✨",
+                    "Wedding outfit perfection: A floral wrap dress with wedge sandals and a pashmina for evening! 🌸 Choose soft pastels or rich colors. Add pearl earrings and a structured handbag. Pro tip: Check the venue - garden party vs ballroom calls for different styles! 💕",
+                    "Classic wedding guest formula: A-line dress + blazer + block heels! 👗 Navy, burgundy, or dusty rose work beautifully. Finish with a statement necklace and matching clutch. This combo works for both ceremony and reception! ✨"
+                ],
+                
+                college: [
+                    "College fest vibes: High-waisted jeans + crop top + denim jacket + white sneakers! 🎓 Add layered necklaces and hoop earrings for that effortless cool-girl look. Perfect for dancing and looking cute in photos! ✨",
+                    "For college events, try a skater dress with ankle boots and a crossbody bag! 👜 Choose fun prints or bold colors. Add a leather jacket for edge. Comfortable yet stylish - you'll look amazing all day! 💫",
+                    "Casual chic for college: Mom jeans + graphic tee + cardigan + platform sneakers! 👟 Mix textures and add fun accessories like scrunchies or layered bracelets. Comfortable for classes but Instagram-ready! ✨"
+                ],
+                
+                dinner: [
+                    "Romantic dinner perfection: Little black dress + heels + delicate jewelry! 🖤 Choose a dress with interesting details like lace or a wrap style. Add red lipstick and a small evening bag. Classic and timeless! 💋",
+                    "For dinner dates, try a silk slip dress with a blazer and strappy heels! ✨ The blazer adds sophistication while the slip dress is romantic. Choose jewel tones or classic black. Perfect balance of elegant and alluring! 💕",
+                    "Dinner outfit idea: High-waisted trousers + silk camisole + statement earrings! 👂 Add pointed-toe heels and a clutch. This look is chic, comfortable, and conversation-starting. Choose rich colors like burgundy or navy! 🌟"
+                ],
+                
+                office: [
+                    "Office presentation power look: Tailored blazer + pencil skirt + blouse + pumps! 💼 Stick to navy, black, or gray. Add minimal jewelry and a structured bag. This screams confidence and professionalism! ✨",
+                    "For presentations, try a sheath dress with a blazer and closed-toe heels! 👠 Choose solid colors or subtle patterns. Keep accessories minimal but quality. You want to look authoritative and put-together! 💪",
+                    "Professional presentation outfit: Wide-leg trousers + fitted blouse + blazer + loafers! 👔 This combo is modern, comfortable, and commanding. Add a watch and simple earrings. Perfect for making a strong impression! 🌟"
+                ],
+                
+                casual: [
+                    "Sunday brunch perfection: Flowy midi dress + denim jacket + white sneakers! ☕ Choose florals or pastels for that fresh, relaxed vibe. Add delicate jewelry and a crossbody bag. Effortlessly chic! ✨",
+                    "Casual Sunday look: High-waisted jeans + oversized sweater + ankle boots! 👢 Layer with a scarf and add a tote bag. Perfect for brunch, shopping, or just looking put-together on weekends! 💫",
+                    "Brunch outfit idea: Slip skirt + graphic tee + cardigan + sandals! 🥞 Mix feminine and casual pieces for that perfect weekend balance. Add sunglasses and a cute bag for the complete look! ✨"
+                ],
+                
+                photoshoot: [
+                    "Photoshoot outfit 1: Solid colored dress in jewel tones! 📸 Avoid busy patterns that distract from your face. Add statement jewelry and choose colors that complement your skin tone. Emerald, sapphire, or burgundy work beautifully! ✨",
+                    "For Instagram shoots, try monochromatic looks! 🎨 All white, all black, or all beige creates stunning, cohesive photos. Mix textures like silk, denim, and knits for visual interest without being busy! 💫",
+                    "Photoshoot perfection: High-waisted jeans + silk camisole + blazer! 📷 This combo photographs beautifully and flatters most body types. Choose neutral colors and add minimal, elegant accessories! ✨"
+                ],
+                
+                // 2. HAIRSTYLE HELP
+                shorthair: [
+                    "Short hair magic: Try a textured pixie with side-swept bangs! ✂️ Use texturizing paste to create piece-y definition. This style is chic, modern, and works for both casual and formal occasions! ✨",
+                    "For short hair, try finger waves for a vintage glam look! 💫 Use strong-hold gel and create S-shaped waves with your fingers. Perfect for special events and adds instant sophistication! 🌟",
+                    "Easy short hair style: Slicked-back look with hair gel! 💧 Part your hair to the side and slick it back for an edgy, modern vibe. Add bold earrings to complete the look! ✨"
+                ],
+                
+                saree: [
+                    "Perfect saree bun: Low side bun with flowers! 🌸 Gather hair to one side, twist into a low bun, and secure with bobby pins. Add jasmine or roses for traditional elegance! ✨",
+                    "For saree, try a braided bun with hair accessories! 💎 Braid your hair loosely, wrap into a bun, and add decorative pins or a hair chain. Elegant and secure for long events! 🌟",
+                    "Classic saree hairstyle: Center-parted low bun with side tendrils! 💫 Leave a few face-framing pieces loose and curl them gently. This style is timeless and flattering! ✨"
+                ],
+                
+                braids: [
+                    "Ethnic look braids: Side fishtail braid with flowers! 🐟 Start from one side and loosely fishtail braid. Weave in small flowers or decorative pins. Perfect for festivals and traditional events! 🌺",
+                    "Try a crown braid for ethnic occasions! 👑 Braid around your hairline like a headband, leaving the rest of your hair loose or in a low bun. Add traditional hair accessories! ✨",
+                    "For ethnic looks, try multiple small braids gathered into a low ponytail! 🎀 Braid sections of your hair and secure together. Add colorful ribbons or beads for festive flair! 💫"
+                ],
+                
+                roundface: [
+                    "For round faces, try long layers with side bangs! 💇‍♀️ The layers create vertical lines that elongate your face, while side bangs add asymmetry. Avoid blunt cuts that emphasize width! ✨",
+                    "Round face perfection: High ponytail with volume at the crown! 🎀 Tease the crown area before securing the ponytail high. This creates height and elongates your face shape! 💫",
+                    "Best for round faces: Long, straight hair with center part! ✨ The straight lines and center part create the illusion of length. Add subtle layers around the face for movement! 🌟"
+                ],
+                
+                ponytail: [
+                    "Summer ponytail idea: High pony with braided detail! ☀️ Braid a small section from the front and incorporate it into your high ponytail. Wrap a piece of hair around the elastic to hide it! ✨",
+                    "Try a low side ponytail with loose waves! 🌊 Curl your hair first, then gather to one side for a romantic, effortless look. Perfect for summer dates or casual events! 💕",
+                    "Sleek high ponytail with hair wrapped around the base! 💫 Use gel for a super smooth finish and wrap a section of hair around the elastic. Add hair oil for extra shine! ✨"
+                ],
+                
+                gown: [
+                    "For gowns, try an elegant updo with face-framing pieces! 👑 A low chignon or twisted bun shows off the neckline beautifully. Leave a few soft pieces around your face for romance! ✨",
+                    "Gown hairstyle perfection: Side-swept Hollywood waves! 🌟 Deep side part with glamorous waves swept to one side. This classic style complements formal gowns beautifully! 💫",
+                    "For formal gowns, try a high bun with decorative pins! 💎 Sleek and sophisticated, this style showcases statement earrings and the gown's neckline perfectly! ✨"
+                ],
+                
+                // 3. MAKEUP TIPS
+                nudefair: [
+                    "Nude makeup for fair skin: Peachy-pink tones are your best friend! 🍑 Try peach blush, nude-pink lipstick, and warm brown eyeshadows. Use a light coverage foundation and highlight with champagne tones! ✨",
+                    "Fair skin nude look: Focus on soft, warm undertones! 💫 Use coral blush, nude-brown lipstick, and golden eyeshadows. Add a subtle winged liner and lots of mascara for definition! 🌟",
+                    "Perfect nude for fair skin: Rosy undertones work beautifully! 🌹 Try rose-gold eyeshadow, pink-nude lipstick, and soft pink blush. Keep it fresh and natural! ✨"
+                ],
+                
+                partydusky: [
+                    "Party makeup for dusky skin: Bold jewel tones are stunning! 💎 Try deep purples, emerald greens, or rich golds on the eyes. Pair with berry or deep red lipstick for drama! ✨",
+                    "Dusky skin party glam: Warm metallics are your secret weapon! 🔥 Bronze, copper, and gold eyeshadows make your eyes pop. Add winged liner and bold lashes! 💫",
+                    "For dusky skin parties: Rich, vibrant colors look incredible! 🌈 Try bright corals, deep berries, or bold oranges. Your skin tone can handle intense colors beautifully! ✨"
+                ],
+                
+                collegemakeup: [
+                    "Simple college makeup: Tinted moisturizer + mascara + lip balm! 📚 Keep it fresh and natural. Add a touch of cream blush for healthy glow. Quick, easy, and perfect for daily wear! ✨",
+                    "College makeup routine: BB cream + concealer + brow gel + tinted lip balm! 💄 Takes 5 minutes but makes you look polished and put-together for classes! 🌟",
+                    "Easy college look: Light foundation + cream blush + mascara + nude lip gloss! ✨ Natural and effortless but still looks intentional and pretty! 💫"
+                ],
+                
+                redlipstick: [
+                    "Red lipstick pairs perfectly with little black dresses! 🖤 Keep the rest of your makeup minimal - just mascara and a touch of blush. Let the red lips be the star! 💋",
+                    "Classic red lips work with white button-downs and jeans! ✨ The contrast is timeless and chic. Add minimal eye makeup and you're perfectly styled! 🌟",
+                    "Red lipstick + navy blue outfits = perfection! 💙 This color combo is sophisticated and striking. Try it with navy dresses or blazers! 💫"
+                ],
+                
+                dewymakeup: [
+                    "Dewy makeup tutorial: Start with hydrating primer! 💧 Use liquid highlighter mixed with foundation, cream blush, and glossy lips. Finish with setting spray for that lit-from-within glow! ✨",
+                    "For dewy skin: Layer your products! 🌟 Moisturizer + primer + lightweight foundation + cream products. The key is building up thin layers for natural radiance! 💫",
+                    "Dewy makeup secret: Facial oils mixed with foundation! ✨ Add 1-2 drops of facial oil to your foundation for instant glow. Set lightly with powder only where needed! 🌟"
+                ],
+                
+                // 4. ACCESSORIES MATCHING
+                kurtiearrings: [
+                    "With kurtis, try statement jhumkas or chandbali earrings! 💫 These traditional styles complement the ethnic vibe perfectly. Choose gold or silver based on your kurti's details! ✨",
+                    "For printed kurtis, go with simple gold hoops or studs! 🌟 Let the kurti's pattern be the focus. For solid kurtis, you can wear more elaborate earrings! 💎",
+                    "Kurti + oxidized silver earrings = boho chic! ✨ These work especially well with cotton or handloom kurtis. Add matching bangles for a coordinated look! 🌙"
+                ],
+                
+                jumpsuitaccessories: [
+                    "Jumpsuit accessories: Statement belt + bold earrings + heels! 👠 The belt defines your waist, earrings add glamour, and heels elongate your silhouette! ✨",
+                    "For jumpsuits, try layered necklaces + minimal earrings! 💎 The necklaces fill the chest area beautifully. Add a clutch and strappy sandals! 🌟",
+                    "Jumpsuit styling: Wide belt + bracelet stack + pointed-toe flats! 💫 This combo is chic and comfortable. Choose accessories in metallic tones! ✨"
+                ],
+                
+                denimbag: [
+                    "With denim jackets, try a structured leather handbag! 👜 The contrast between casual denim and polished leather is perfectly balanced. Choose black, brown, or cognac! ✨",
+                    "Denim jacket + canvas tote bag = casual perfection! 🎒 This combo is relaxed and practical. Choose neutral colors or fun prints for the tote! 🌟",
+                    "For denim jackets, try a crossbody bag in a pop of color! 💫 Since denim is neutral, you can add bright bags like red, yellow, or pink for fun! ✨"
+                ],
+                
+                longskirtshoes: [
+                    "Long skirts + ankle boots = boho chic! 👢 The boots peek out beautifully and add edge to feminine skirts. Try brown leather or suede boots! ✨",
+                    "For maxi skirts, try strappy sandals or wedges! 👡 They elongate your legs and complement the flowy silhouette. Choose nude or metallic tones! 🌟",
+                    "Long skirts + pointed-toe flats = elegant comfort! 💫 This combo is sophisticated yet comfortable. Perfect for work or casual outings! ✨"
+                ],
+                
+                anklets: [
+                    "Anklet styling: Wear with sandals or barefoot! 👣 Layer delicate chains of different lengths for a boho vibe. Gold or silver both work beautifully! ✨",
+                    "Try anklets with cropped pants and heels! 💫 They add a delicate, feminine touch to tailored looks. Choose simple chains or ones with small charms! 🌟",
+                    "Anklets + maxi dresses = summer perfection! ☀️ They peek out when you walk and add movement to your look. Perfect for beach or festival vibes! ✨"
+                ],
+                
+                // 5. SKINCARE
+                oilyskin: [
+                    "Oily skin routine: Gentle cleanser + BHA toner + lightweight moisturizer + SPF! 🧴 Use clay masks 2x weekly and avoid over-cleansing which can increase oil production! ✨",
+                    "For oily skin: Salicylic acid is your best friend! 💫 It unclogs pores and controls oil. Start slowly and always follow with moisturizer and sunscreen! 🌟",
+                    "Oily skin tips: Blotting papers during the day + oil-free products + consistent routine! ✨ Don't skip moisturizer - dehydrated skin produces more oil! 💧"
+                ],
+                
+                glowingskin: [
+                    "Daily glow routine: Double cleanse + vitamin C serum + hyaluronic acid + moisturizer + SPF! ☀️ Consistency is key for that natural radiance! ✨",
+                    "For glowing skin: Exfoliate 2x weekly + face masks + drink lots of water! 💧 Internal hydration shows on your skin. Add facial oils for extra glow! 🌟",
+                    "Glow-up skincare: Gentle acids + hydrating serums + face massage! 💫 The massage boosts circulation for natural radiance. Use jade roller or gua sha! ✨"
+                ],
+                
+                acneskin: [
+                    "Acne-prone night routine: Gentle cleanser + benzoyl peroxide or retinoid + moisturizer! 🌙 Start with lower concentrations and build up slowly. Patience is key! ✨",
+                    "For acne: Consistent gentle routine beats harsh products! 💫 Over-treating can worsen breakouts. Use non-comedogenic products and change pillowcases frequently! 🌟",
+                    "Acne care: Spot treatments + gentle cleansing + stress management! ✨ Stress affects hormones which affect skin. Include relaxation in your routine! 🧘‍♀️"
+                ],
+                
+                dryskin: [
+                    "Dry skin rescue: Cream cleanser + hydrating toner + face oil + thick moisturizer! 💧 Layer hydrating products and seal with an occlusive moisturizer! ✨",
+                    "For dry, flaky skin: Gentle exfoliation + hyaluronic acid + ceramide moisturizer! 🌟 Avoid harsh scrubs and alcohol-based products. Hydration is everything! 💫",
+                    "Dry skin routine: Shorter, lukewarm showers + immediate moisturizing + humidifier! ✨ Apply moisturizer to damp skin to lock in hydration! 💧"
+                ],
+                
+                summerskincare: [
+                    "Summer skincare essentials: Higher SPF + lightweight moisturizer + antioxidant serum! ☀️ Protect and repair from sun damage with vitamin C and E! ✨",
+                    "Hot weather routine: Gentle cleanser + hydrating mist + gel moisturizer + broad-spectrum SPF! 🌞 Reapply sunscreen every 2 hours! 🌟",
+                    "Summer skin tips: Stay hydrated + wear hats + seek shade + use after-sun care! 💧 Prevention is better than treatment for sun damage! ✨"
+                ],
+                
+                // 6. HAIRCARE
+                frizzyhair: [
+                    "Frizzy hair home remedy: Coconut oil + honey hair mask! 🥥 Mix equal parts, apply to damp hair, leave for 30 minutes, then shampoo. Do weekly for smooth hair! ✨",
+                    "For frizz: Rice water rinse + silk pillowcase + microfiber towel! 🌾 Rice water strengthens hair, silk reduces friction, microfiber prevents breakage! 💫",
+                    "Anti-frizz routine: Sulfate-free shampoo + deep conditioning + leave-in treatment + air dry! 🌟 Heat styling can worsen frizz, so embrace natural texture! ✨"
+                ],
+                
+                hairfall: [
+                    "For hair fall: Gentle, sulfate-free shampoos with biotin and keratin! 💪 Look for ingredients like saw palmetto and caffeine that stimulate growth! ✨",
+                    "Hair fall prevention: Scalp massage + protein treatments + gentle handling! 💆‍♀️ Massage increases blood flow, protein strengthens strands! 🌟",
+                    "Best for hair fall: Onion juice + rosemary oil scalp treatment! 🧅 Apply 2x weekly, massage gently, leave for 30 minutes before washing! 💫"
+                ],
+                
+                hairmask: [
+                    "Weekly hair mask: Avocado + olive oil + egg yolk! 🥑 Mash avocado, mix with oil and egg, apply to hair, leave 20 minutes. Rinse with cool water! ✨",
+                    "DIY protein mask: Greek yogurt + honey + coconut oil! 🍯 Mix equal parts, apply to damp hair, cover with shower cap, leave 30 minutes! 🌟",
+                    "Hydrating mask: Banana + aloe vera + argan oil! 🍌 Blend ingredients, apply root to tip, leave 45 minutes. Perfect for dry, damaged hair! 💫"
+                ],
+                
+                shinyhair: [
+                    "For shiny hair naturally: Cold water final rinse + apple cider vinegar rinse! ❄️ Cold water seals cuticles, ACV removes buildup and adds shine! ✨",
+                    "Natural shine boosters: Argan oil on ends + silk pillowcase + regular trims! 💎 Healthy ends reflect light better for natural shine! 🌟",
+                    "Shiny hair secrets: Beer rinse + egg white mask + minimal heat styling! 🍺 Beer adds protein and shine, egg whites smooth cuticles! ✨"
+                ],
+                
+                splitends: [
+                    "Prevent split ends: Regular trims every 6-8 weeks + heat protectant + silk scrunchies! ✂️ Prevention is key since splits can't be 'healed'! ✨",
+                    "Split end care: Deep conditioning + protein treatments + protective styles! 💪 Keep ends moisturized and protected from friction! 🌟",
+                    "Stop split ends: Satin pillowcase + wide-tooth comb + minimal brushing when wet! 🛏️ Wet hair is most vulnerable to breakage! 💫"
+                ],
+                
+                // 7. OCCASION BASED
+                farewell: [
+                    "Farewell party perfection: Cocktail dress + statement jewelry + heels! 🎉 Choose something special but not too formal. Add a clutch and bold lipstick! ✨",
+                    "For farewell: Jumpsuit + blazer + ankle boots + fun accessories! 💫 This combo is celebratory yet sophisticated. Perfect for photos and dancing! 🌟",
+                    "Farewell outfit: Midi skirt + silk blouse + heels + delicate jewelry! 👠 Elegant and memorable without being overdressed! ✨"
+                ],
+                
+                engagement: [
+                    "Engagement ceremony: Lehenga or saree in pastels or jewel tones! 💎 Avoid red (that's for the bride!) and white. Choose pink, peach, mint, or royal blue! ✨",
+                    "For engagement events: Anarkali suit + statement earrings + bangles! 👑 This style is festive and photographs beautifully. Add fresh flowers in your hair! 🌸",
+                    "Engagement guest look: Sharara set + oxidized jewelry + juttis! 💫 Comfortable for long ceremonies but still festive and appropriate! ✨"
+                ],
+                
+                festival: [
+                    "Traditional festival look: Silk saree + temple jewelry + fresh flowers! 🌺 Choose rich colors like maroon, green, or gold. Add kajal and red lipstick! ✨",
+                    "Festival outfit: Lehenga choli + heavy jewelry + braided hair! 👑 Go bold with colors and patterns. This is the time to embrace maximum glamour! 💫",
+                    "For festivals: Salwar kameez + jhumkas + bangles + bindi! 🌟 Comfortable for long celebrations but still traditionally beautiful! ✨"
+                ],
+                
+                interview: [
+                    "Interview confidence outfit: Navy blazer + white shirt + tailored pants + pumps! 💼 Classic, professional, and shows attention to detail! ✨",
+                    "For interviews: Sheath dress + blazer + closed-toe shoes + minimal jewelry! 👠 Conservative but polished. Let your qualifications shine! 🌟",
+                    "Interview power look: Pencil skirt + blouse + cardigan + flats! 💫 Professional and comfortable. Choose neutral colors and avoid distracting patterns! ✨"
+                ],
+                
+                picnic: [
+                    "Picnic fashion: Sundress + denim jacket + comfortable sandals + crossbody bag! ☀️ Practical but cute. Choose washable fabrics and comfortable shoes! ✨",
+                    "For picnics: High-waisted shorts + tank top + sneakers + baseball cap! 👟 Casual and comfortable for outdoor activities. Add sunscreen! 🌟",
+                    "Picnic outfit: Maxi dress + cardigan + flat sandals + tote bag! 🧺 Flowy and comfortable for sitting on grass. Choose fun prints or bright colors! ✨"
+                ],
+                
+                // 8. COLOR & SKIN TONE MATCHING
+                duskyskin: [
+                    "Dusky skin looks stunning in jewel tones! 💎 Try emerald green, sapphire blue, deep purple, and rich burgundy. These colors make your skin glow! ✨",
+                    "For dusky complexions: Warm colors are magical! 🔥 Orange, coral, golden yellow, and warm reds complement your undertones beautifully! 🌟",
+                    "Dusky skin color palette: Earth tones + metallics! 🌍 Rust, terracotta, gold, and bronze create gorgeous, harmonious looks! ✨"
+                ],
+                
+                oliveskin: [
+                    "Olive skin tones look amazing in warm and cool colors! 🫒 Try forest green, navy blue, burgundy, and mustard yellow. You're lucky - most colors work! ✨",
+                    "For olive complexions: Rich, saturated colors are perfect! 🎨 Deep teal, plum, burnt orange, and chocolate brown enhance your natural warmth! 🌟",
+                    "Olive skin color guide: Avoid pastels, embrace depth! 💫 Rich jewel tones and earth tones make your skin look radiant and healthy! ✨"
+                ],
+                
+                paleskin: [
+                    "Pale skin looks beautiful in soft, cool tones! ❄️ Try powder blue, lavender, soft pink, and mint green. These colors won't wash you out! ✨",
+                    "For fair complexions: Jewel tones create stunning contrast! 💎 Emerald, sapphire, and ruby red make your skin look porcelain-perfect! 🌟",
+                    "Pale skin color tips: Avoid colors that match your skin tone! 🎨 Skip beige and nude - instead try navy, burgundy, or forest green! ✨"
+                ],
+                
+                summercolors: [
+                    "Summer color palette: Bright whites + ocean blues + coral pinks! 🌊 These fresh colors reflect the season's energy and look great in photos! ✨",
+                    "Hot weather colors: Light, airy shades that don't absorb heat! ☀️ Try mint green, sky blue, soft yellow, and crisp white! 🌟",
+                    "Summer fashion colors: Tropical brights + pastels! 🌺 Think flamingo pink, turquoise, lime green, and sunset orange! ✨"
+                ],
+                
+                // 9. PHOTOSHOOT / SELFIE LOOKS
+                instashoot: [
+                    "Instagram shoot outfit: Monochromatic look in a bold color! 📸 All pink, all blue, or all yellow creates cohesive, eye-catching content! ✨",
+                    "For Insta photos: Textured pieces photograph beautifully! 🌟 Try knits, pleats, or interesting fabrics that add visual depth to your shots! 💫",
+                    "Instagram-worthy outfit: Statement piece + simple background! 📱 Let one element be the star - bold earrings, bright blazer, or fun shoes! ✨"
+                ],
+                
+                reelsshoot: [
+                    "Reels hairstyle: High ponytail with face-framing layers! 🎬 This style moves beautifully on camera and stays put during filming! ✨",
+                    "For video content: Sleek straight hair or defined curls! 💫 Avoid frizzy or messy styles that don't translate well on camera! 🌟",
+                    "Reels hair tip: Add texture spray for movement! 🎥 Hair that moves naturally looks more dynamic in videos! ✨"
+                ],
+                
+                naturallight: [
+                    "Natural light makeup: Less is more! ☀️ Use cream products that blend seamlessly and avoid heavy powder that can look cakey! ✨",
+                    "For natural lighting: Focus on skin prep! 🌟 Hydrated, glowing skin looks better than heavy makeup in natural light! 💫",
+                    "Natural light beauty: Cream blush + tinted lip balm + mascara! ✨ This combination looks fresh and radiant in any lighting! 🌞"
+                ],
+                
+                // 10. SELF-CARE / GLOW UP
+                glowupchecklist: [
+                    "Daily glow-up checklist: ✨ Skincare routine + drink water + move your body + dress intentionally + practice gratitude! Small daily actions create big transformations! 💫",
+                    "Glow-up essentials: Good sleep + healthy food + skincare + exercise + positive mindset! 🌟 True glow comes from feeling good inside and out! ✨",
+                    "Daily glow routine: Morning skincare + intentional outfit + midday touch-up + evening self-care! 💕 Consistency in small things creates lasting change! 🌟"
+                ],
+                
+                confidence: [
+                    "Confidence in public: Stand tall + make eye contact + smile genuinely + dress for yourself! 💪 Your energy is more noticeable than any outfit flaw! ✨",
+                    "Feel confident anywhere: Prepare in advance + wear something you love + practice positive self-talk! 🌟 Confidence is a skill you can develop! 💫",
+                    "Public confidence tips: Focus on others + have good posture + speak clearly + be kind! ✨ When you're genuinely interested in others, self-consciousness fades! 💕"
+                ],
+                
+                spaday: [
+                    "DIY spa day: Face mask + hair treatment + bath with epsom salts + nail care! 🛁 Create a relaxing atmosphere with candles and music! ✨",
+                    "At-home spa: Exfoliate + moisturize + face massage + meditation! 🧘‍♀️ Take time to reconnect with yourself and practice self-care! 🌟",
+                    "Spa day routine: Steam facial + body scrub + deep conditioning + relaxation! 💆‍♀️ Make it a weekly ritual for mental and physical wellness! ✨"
+                ],
+                
+                nomakeup: [
+                    "Look fresh without makeup: Good skincare + hydration + sleep + healthy diet! 💧 Natural beauty starts with taking care of your body! ✨",
+                    "No-makeup glow: Moisturizer + lip balm + brow gel + mascara! 🌟 These minimal touches enhance without looking like 'makeup'! 💫",
+                    "Fresh-faced tips: Facial massage + cold water splash + tinted moisturizer + cream blush! ✨ Natural radiance that looks effortless! 🌞"
+                ]
+            };
+            
+            // Confidence boosters
+            const confidenceBoosters = [
+                "You're going to look absolutely stunning! ✨",
+                "Trust your instincts - you have amazing style! 💫",
+                "Remember, confidence is your best accessory! 🌟",
+                "You're going to rock whatever you choose! 💪",
+                "Your unique style is what makes you beautiful! 💕",
+                "Embrace your gorgeousness! ✨",
+                "You have such great taste! 🌟",
+                "Your style journey is inspiring! 💫"
+            ];
+            
+            // Seasonal tips
+            const seasonalTips = {
+                spring: "Spring is perfect for pastels and fresh florals! 🌸",
+                summer: "Summer calls for breathable fabrics and bright colors! ☀️",
+                fall: "Fall is all about layering and rich, warm tones! 🍂",
+                winter: "Winter is perfect for cozy textures and deep jewel tones! ❄️"
+            };
+            
+            // Get current season
+            const month = new Date().getMonth();
+            let currentSeason;
+            if (month >= 2 && month <= 4) currentSeason = 'spring';
+            else if (month >= 5 && month <= 7) currentSeason = 'summer';
+            else if (month >= 8 && month <= 10) currentSeason = 'fall';
+            else currentSeason = 'winter';
+            
+            // Advanced keyword detection
+            let category = "";
+            
+            if (lowerMessage.includes('wedding')) category = 'wedding';
+            else if (lowerMessage.includes('college') || lowerMessage.includes('fest')) category = 'college';
+            else if (lowerMessage.includes('dinner') || lowerMessage.includes('date') || lowerMessage.includes('romantic')) category = 'dinner';
+            else if (lowerMessage.includes('office') || lowerMessage.includes('presentation') || lowerMessage.includes('work')) category = 'office';
+            else if (lowerMessage.includes('casual') || lowerMessage.includes('brunch') || lowerMessage.includes('sunday')) category = 'casual';
+            else if (lowerMessage.includes('photoshoot') || lowerMessage.includes('photo')) category = 'photoshoot';
+            else if (lowerMessage.includes('short hair')) category = 'shorthair';
+            else if (lowerMessage.includes('saree') || lowerMessage.includes('bun')) category = 'saree';
+            else if (lowerMessage.includes('braid')) category = 'braids';
+            else if (lowerMessage.includes('round face')) category = 'roundface';
+            else if (lowerMessage.includes('ponytail')) category = 'ponytail';
+            else if (lowerMessage.includes('gown')) category = 'gown';
+            else if (lowerMessage.includes('nude') && lowerMessage.includes('fair')) category = 'nudefair';
+            else if (lowerMessage.includes('party') && lowerMessage.includes('dusky')) category = 'partydusky';
+            else if (lowerMessage.includes('college') && lowerMessage.includes('makeup')) category = 'collegemakeup';
+            else if (lowerMessage.includes('red lipstick')) category = 'redlipstick';
+            else if (lowerMessage.includes('dewy')) category = 'dewymakeup';
+            else if (lowerMessage.includes('kurti') && lowerMessage.includes('earring')) category = 'kurtiearrings';
+            else if (lowerMessage.includes('jumpsuit') && lowerMessage.includes('accessor')) category = 'jumpsuitaccessories';
+            else if (lowerMessage.includes('denim') && lowerMessage.includes('bag')) category = 'denimbag';
+            else if (lowerMessage.includes('long skirt') || lowerMessage.includes('footwear')) category = 'longskirtshoes';
+            else if (lowerMessage.includes('anklet')) category = 'anklets';
+            else if (lowerMessage.includes('oily skin')) category = 'oilyskin';
+            else if (lowerMessage.includes('glow')) category = 'glowingskin';
+            else if (lowerMessage.includes('acne')) category = 'acneskin';
+            else if (lowerMessage.includes('dry') && lowerMessage.includes('skin')) category = 'dryskin';
+            else if (lowerMessage.includes('summer') && lowerMessage.includes('skincare')) category = 'summerskincare';
+            else if (lowerMessage.includes('frizzy hair')) category = 'frizzyhair';
+            else if (lowerMessage.includes('hair fall') || lowerMessage.includes('hairfall')) category = 'hairfall';
+            else if (lowerMessage.includes('hair mask')) category = 'hairmask';
+            else if (lowerMessage.includes('shiny hair')) category = 'shinyhair';
+            else if (lowerMessage.includes('split end')) category = 'splitends';
+            else if (lowerMessage.includes('farewell')) category = 'farewell';
+            else if (lowerMessage.includes('engagement')) category = 'engagement';
+            else if (lowerMessage.includes('festival')) category = 'festival';
+            else if (lowerMessage.includes('interview')) category = 'interview';
+            else if (lowerMessage.includes('picnic')) category = 'picnic';
+            else if (lowerMessage.includes('dusky skin')) category = 'duskyskin';
+            else if (lowerMessage.includes('olive skin')) category = 'oliveskin';
+            else if (lowerMessage.includes('pale skin') || lowerMessage.includes('fair skin')) category = 'paleskin';
+            else if (lowerMessage.includes('summer color')) category = 'summercolors';
+            else if (lowerMessage.includes('insta') || lowerMessage.includes('instagram')) category = 'instashoot';
+            else if (lowerMessage.includes('reel')) category = 'reelsshoot';
+            else if (lowerMessage.includes('natural light')) category = 'naturallight';
+            else if (lowerMessage.includes('glow up') || lowerMessage.includes('glow-up') || lowerMessage.includes('checklist')) category = 'glowupchecklist';
+            else if (lowerMessage.includes('confidence') || lowerMessage.includes('public')) category = 'confidence';
+            else if (lowerMessage.includes('spa day') || lowerMessage.includes('diy spa')) category = 'spaday';
+            else if (lowerMessage.includes('without makeup') || lowerMessage.includes('no makeup')) category = 'nomakeup';
+            else category = 'glowupchecklist'; // Default fallback
+            
+            // Get response
+            let response = "";
+            if (responses[category]) {
+                response = responses[category][Math.floor(Math.random() * responses[category].length)];
+            } else {
+                response = "That's such a great question! ✨ I'd love to help you with specific outfit ideas, makeup tips, hairstyles, or any beauty advice. Could you tell me more about what you're looking for? 💫";
+            }
+            
+            // 30% chance to add confidence booster
+            if (Math.random() < 0.3) {
+                response += " " + confidenceBoosters[Math.floor(Math.random() * confidenceBoosters.length)];
+            }
+            
+            // 20% chance to add seasonal tip
+            if (Math.random() < 0.2) {
+                response += " " + seasonalTips[currentSeason];
+            }
+            
+            return response;
+        }
+        
+        // Initialize chat
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('messageInput').focus();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96a5b6be245a5917',t:'MTc1NDM5MDgxOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
